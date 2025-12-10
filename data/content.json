@@ -1,0 +1,13 @@
+{
+  "articles": [
+    {
+      "slug": "contoh",
+      "title": "Contoh Artikel",
+      "category": "liputan",
+      "desc": "Demo",
+      "img": "assets/logo.svg",
+      "body": "<p>Isi contoh</p>",
+      "date": "2025-01-01T08:00:00"
+    }
+  ]
+}

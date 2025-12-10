@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Kelola Pengguna</title>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <header class="header">
+    <div class="container header__row">
+      <a class="brand" href="../index.html">
+        <img src="../assets/logo.svg" class="brand__logo" alt="">
+        <span>SMP 6</span>
+      </a>
+      <div class="header__actions">
+        <a class="btn btn-ghost" href="../admin.html">⬅ Kembali</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container">
+      <div class="card card--pad">
+        <h1>Kelola Pengguna</h1>
+
+        <div class="controls">
+          <div class="search">
+            <input id="q" placeholder="Cari username...">
+            <button id="btnCari" class="btn btn-ghost">Cari</button>
+          </div>
+        </div>
+
+        <form id="f" class="form">
+          <input type="hidden" id="uid">
+
+          <label>
+            Username
+            <input id="uname" required>
+          </label>
+
+          <label>
+            Role
+            <select id="urole">
+              <option value="admin">admin</option>
+              <option value="editor">editor</option>
+              <option value="viewer">viewer</option>
+            </select>
+          </label>
+
+          <label>
+            Password (kosongkan jika tidak diubah)
+            <input id="upass" type="password">
+          </label>
+
+          <div class="form-buttons" style="gap:.5rem">
+            <button class="btn" type="submit">Simpan</button>
+            <button class="btn btn-ghost" type="button" id="reset">Reset</button>
+          </div>
+
+          <p id="msg" class="muted"></p>
+        </form>
+
+        <table class="table" style="margin-top:12px">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Username</th>
+              <th>Role</th>
+              <th>Dibuat</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+  async function api(path, body, method = 'POST') {
+    const opt = {
+      method,
+      credentials: 'same-origin'
+    };
+
+    if (body !== undefined) {
+      opt.headers = { 'Content-Type': 'application/json' };
+      opt.body = JSON.stringify(body);
+    }
+
+    let res;
+    try {
+      res = await fetch('../api/' + path, opt);
+    } catch (e) {
+      return { ok: false, _status: 0, error: 'NETWORK' };
+    }
+
+    let data = {};
+    try {
+      data = await res.json();
+    } catch (e) {
+      data = {};
+    }
+
+    if (typeof data.ok === 'undefined') data.ok = res.ok;
+    data._status = res.status;
+    return data;
+  }
+
+  (async () => {
+    const me = await fetch('../api/me.php', {
+      credentials: 'same-origin'
+    }).then(r => r.json());
+
+    if (!me.ok || me.role !== 'admin') {
+      document.body.innerHTML = `
+        <main class="section">
+          <div class="container">
+            <div class="card card--pad">
+              <h2>Akses ditolak</h2>
+            </div>
+          </div>
+        </main>
+      `;
+      return;
+    }
+
+    async function load(q = '') {
+      const d = await api('users_list.php?q=' + encodeURIComponent(q), undefined, 'GET');
+      const tb = document.getElementById('rows');
+      tb.innerHTML = '';
+
+      if (!d.ok) {
+        tb.innerHTML = `<tr><td colspan="5">Gagal memuat pengguna: ${d.error || ('HTTP ' + d._status)}</td></tr>`;
+        return;
+      }
+
+      const items = d.items || [];
+      if (!items.length) {
+        tb.innerHTML = '<tr><td colspan="5">Belum ada pengguna.</td></tr>';
+        return;
+      }
+
+      items.forEach(u => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${u.id}</td>
+          <td>${u.username}</td>
+          <td>${u.role}</td>
+          <td>${u.created_at || ''}</td>
+          <td>
+            <button class="btn btn-ghost" data-act="edit" data-id="${u.id}">Edit</button>
+            <button class="btn btn-ghost" data-act="del" data-id="${u.id}">Hapus</button>
+            <button class="btn btn-ghost" data-act="reset" data-id="${u.id}">Reset Password</button>
+          </td>
+        `;
+        tb.appendChild(tr);
+      });
+    }
+
+    await load();
+
+    document.getElementById('btnCari').onclick = () => {
+      const q = document.getElementById('q').value.trim();
+      load(q);
+    };
+
+    document.getElementById('reset').onclick = () => {
+      document.getElementById('f').reset();
+      document.getElementById('uid').value = '';
+      document.getElementById('msg').textContent = '';
+    };
+
+    document.getElementById('rows').addEventListener('click', async (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+
+      const id = +(b.dataset.id || 0);
+
+      if (b.dataset.act === 'edit') {
+        const d = await api('users_list.php?id=' + id, undefined, 'GET');
+        const u = d.items && d.items[0];
+
+        if (u) {
+          document.getElementById('uid').value   = u.id;
+          document.getElementById('uname').value = u.username;
+          document.getElementById('urole').value = u.role;
+          document.getElementById('upass').value = '';
+        }
+      } else if (b.dataset.act === 'del') {
+        if (confirm('Hapus user ini?')) {
+          const r = await api('user_delete.php', { id });
+          alert(r.ok ? 'Terhapus' : ('Gagal: ' + (r.error || ('HTTP ' + r._status))));
+          if (r.ok) await load();
+        }
+      } else if (b.dataset.act === 'reset') {
+        const pass = prompt('Password baru:');
+        if (pass) {
+          const r = await api('user_set_password.php', { id, password: pass });
+          alert(r.ok ? 'Password diganti' : ('Gagal: ' + (r.error || ('HTTP ' + r._status))));
+        }
+      }
+    });
+
+    document.getElementById('f').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const payload = {
+        id: +(document.getElementById('uid').value || 0),
+        username: document.getElementById('uname').value.trim(),
+        role: document.getElementById('urole').value,
+        password: document.getElementById('upass').value
+      };
+
+      const msg = document.getElementById('msg');
+      msg.textContent = 'Menyimpan...';
+
+      const r = await api('user_save.php', payload);
+      msg.textContent = r.ok ? 'Tersimpan' : ('Gagal: ' + (r.error || ('HTTP ' + r._status)));
+
+      if (r.ok) {
+        document.getElementById('upass').value = '';
+        await load();
+      }
+    });
+  })();
+</script>
+</body>
+</html>

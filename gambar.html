@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Gambar — SMP 6</title>
+  <link rel="icon" href="assets/favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="header">
+    <div class="container header__row">
+      <a class="brand" href="index.html">
+        <img src="assets/logo.svg" class="brand__logo" alt="">
+        <span>SMP 6</span>
+      </a>
+      <div class="header__actions">
+        <button class="btn btn-ghost" id="themeToggle">🌓 Tema</button>
+        <button class="btn btn-ghost" id="menuToggle">Menu</button>
+      </div>
+    </div>
+
+    <div class="menu-overlay" id="menuOverlay">
+      <div class="menu-panel">
+        <a class="menu-item" href="index.html">
+          <span>🏠 Home</span>
+        </a>
+
+        <button class="menu-item" id="menuArtikelToggle" type="button">
+          <span>📚 Karya Siswa</span>
+          <span id="artikelArrow">v</span>
+        </button>
+
+        <div class="submenu" id="submenuArtikel">
+          <a class="menu-item" href="artikel.html#cat=liputan">
+            <span>• Liputan</span>
+          </a>
+          <a class="menu-item" href="artikel.html#cat=opini">
+            <span>• Opini</span>
+          </a>
+          <a class="menu-item" href="artikel.html#cat=sains">
+            <span>• Sains</span>
+          </a>
+          <a class="menu-item" href="artikel.html#cat=kreatif">
+            <span>• Kreatif</span>
+          </a>
+        </div>
+
+        <a class="menu-item" href="gambar.html">
+          <span>🖼️ Gambar</span>
+        </a>
+        <a class="menu-item" href="tentang.html">
+          <span>👥 Tentang</span>
+        </a>
+        <a class="menu-item" href="kontak.html">
+          <span>✉️ Hubungi Kami</span>
+        </a>
+
+        <button class="menu-item" id="menuClose" type="button">
+          <span>Tutup</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container card card--pad">
+      <h1>Gambar</h1>
+      <div class="controls">
+        <div class="search">
+          <input id="gq" placeholder="Cari gambar...">
+          <button id="gCari" class="btn btn-ghost">Cari</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div id="galGrid" class="grid"></div>
+      <div id="galPager" class="pagination"></div>
+    </div>
+  </main>
+
+  <script>
+    let GQ = '',
+      GPAGE = 1,
+      GSIZE = 12,
+      GITEMS = [];
+
+    const $ = (s, a = false, c = document) =>
+      a ? [...c.querySelectorAll(s)] : c.querySelector(s);
+
+    async function loadGal() {
+      const offset = (GPAGE - 1) * GSIZE;
+      const url =
+        'api/gallery_list.php?limit=' +
+        GSIZE +
+        '&offset=' +
+        offset +
+        (GQ ? '&q=' + encodeURIComponent(GQ) : '') +
+        '&ts=' +
+        Date.now();
+
+      const d = await fetch(url).then(r => r.json());
+      GITEMS = d.items || [];
+
+      const grid = $('#galGrid');
+      grid.innerHTML = '';
+
+      GITEMS.forEach(it => {
+        const el = document.createElement('article');
+        el.className = 'card';
+        el.innerHTML = `
+          <img class="card__media" src="${it.url}" alt="${it.title}">
+          <div class="card__body">
+            <h3>${it.title}</h3>
+            <p class="muted">${it.description || ''}</p>
+          </div>
+        `;
+        el.addEventListener('click', () => openLightbox(it));
+        grid.appendChild(el);
+      });
+
+      renderPager();
+    }
+
+    function renderPager() {
+      const p = $('#galPager');
+      p.innerHTML = '';
+
+      const prev = document.createElement('button');
+      prev.className = 'page';
+      prev.textContent = '‹ Sebelumnya';
+      prev.onclick = () => {
+        if (GPAGE > 1) {
+          GPAGE--;
+          loadGal();
+        }
+      };
+
+      const next = document.createElement('button');
+      next.className = 'page';
+      next.textContent = 'Berikutnya ›';
+      next.onclick = () => {
+        GPAGE++;
+        loadGal();
+      };
+
+      p.append(prev, next);
+    }
+
+    function openLightbox(it) {
+      const o = document.createElement('div');
+      o.className = 'menu-overlay show';
+      o.style.background = 'rgba(0,0,0,.75)';
+
+      o.innerHTML = `
+        <div
+          class="menu-panel"
+          style="width:min(96vw,960px);left:50%;transform:translate(-50%,0);border-radius:16px;"
+        >
+          <img
+            src="${it.url}"
+            style="width:100%;height:auto;border-radius:12px"
+          >
+          <div class="card__body">
+            <h3>${it.title}</h3>
+            <p>${it.description || ''}</p>
+            <div style="text-align:right">
+              <button class="btn btn-ghost" id="lbClose">Tutup</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.body.appendChild(o);
+
+      o.addEventListener('click', e => {
+        if (e.target === o) o.remove();
+      });
+
+      o.querySelector('#lbClose').onclick = () => o.remove();
+    }
+
+    document.getElementById('gCari').onclick = () => {
+      GQ = document.getElementById('gq').value.trim();
+      GPAGE = 1;
+      loadGal();
+    };
+
+    loadGal();
+  </script>
+
+  <footer class="footer">
+    <div class="container footer__row">
+      © <span id="y"></span> SMP 6
+    </div>
+  </footer>
+
+  <script src="app/main.js"></script>
+</body>
+</html>

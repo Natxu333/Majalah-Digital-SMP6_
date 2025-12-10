@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Hubungi Kami — SMP 6</title>
+  <link rel="icon" href="assets/favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="header">
+    <div class="container header__row">
+      <a class="brand" href="index.html">
+        <img src="assets/logo.svg" class="brand__logo" alt="">
+        <span>SMP 6</span>
+      </a>
+
+      <div class="header__actions">
+        <button class="btn btn-ghost" id="themeToggle">🌓 Tema</button>
+        <button class="btn btn-ghost" id="menuToggle">Menu</button>
+      </div>
+    </div>
+
+    <div class="menu-overlay" id="menuOverlay">
+      <div class="menu-panel">
+        <a class="menu-item" href="index.html">
+          <span>🏠 Home</span>
+        </a>
+
+        <button class="menu-item" id="menuArtikelToggle" type="button">
+          <span>📚 Karya Siswa</span>
+          <span id="artikelArrow">v</span>
+        </button>
+
+        <div class="submenu" id="submenuArtikel">
+          <a class="menu-item" href="artikel.html#cat=cerpen">
+            <span>• Cerpen</span>
+          </a>
+          <a class="menu-item" href="artikel.html#cat=opini">
+            <span>• Opini</span>
+          </a>
+          <a class="menu-item" href="artikel.html#cat=puisi">
+            <span>• Puisi</span>
+          </a>
+          <a class="menu-item" href="artikel.html#cat=kreatif">
+            <span>• Kreatif</span>
+          </a>
+        </div>
+
+        <a class="menu-item" href="gambar.html">
+          <span>🖼️ Gambar</span>
+        </a>
+
+        <a class="menu-item" href="tentang.html">
+          <span>👥 Tentang</span>
+        </a>
+
+        <a class="menu-item" href="kontak.html">
+          <span>✉️ Hubungi Kami</span>
+        </a>
+
+        <button class="menu-item" id="menuClose" type="button">
+          <span>Tutup</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container card card--pad">
+      <h1>Hubungi Kami</h1>
+
+      <form class="form" id="contactForm">
+  <label>
+    Nama
+    <input id="cname" required>
+  </label>
+
+  <label>
+    Email
+    <input id="cemail" type="email" required>
+  </label>
+
+  <label>
+    Pesan
+    <textarea id="cmessage" rows="4" required></textarea>
+  </label>
+
+  <label class="consent-row">
+    <input type="checkbox" id="agree" required>
+    <span>Saya setuju dengan kebijakan privasi</span>
+  </label>
+
+  <div class="form-buttons">
+    <button class="btn" type="submit">Kirim</button>
+  </div>
+</form>
+
+<p id="contactMsg"></p>
+
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__row">
+      © <span id="y"></span> SMP 6
+    </div>
+  </footer>
+
+  <script src="app/main.js"></script>
+  <script>
+document.getElementById("contactForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const msg = document.getElementById("contactMsg");
+    msg.textContent = "Mengirim...";
+
+    const data = {
+        name: document.getElementById("cname").value.trim(),
+        email: document.getElementById("cemail").value.trim(),
+        message: document.getElementById("cmessage").value.trim()
+    };
+
+    const res = await fetch("api/send_contact.php", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(data)
+    }).then(r => r.json());
+
+    if (res.ok) {
+        msg.textContent = "Pesan berhasil dikirim!";
+        document.getElementById("contactForm").reset();
+    } else {
+        msg.textContent = "Gagal mengirim pesan.";
+    }
+});
+</script>
+
+</body>
+</html>

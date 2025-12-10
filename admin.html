@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Admin — SMP 6</title>
+  <link rel="icon" href="assets/favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="header">
+    <div class="container header__row">
+      <a class="brand" href="index.html">
+        <img src="assets/logo.svg" class="brand__logo" alt="">
+        <span>SMP 6</span>
+      </a>
+      <div class="header__actions">
+        <a class="btn btn-ghost" href="admin/users.html">User</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container">
+      <div class="card card--pad">
+        <h1>Admin Panel (Ringkas)</h1>
+        <p class="muted">
+          Versi cepat: login via API, lalu kelola artikel &amp; unggah gambar.
+        </p>
+
+        <section style="margin-top:12px">
+          <h2>Login</h2>
+          <form id="loginForm" class="form">
+            <label>
+              Username
+              <input id="lu" required>
+            </label>
+            <label>
+              Password
+              <input id="lp" type="password" required>
+            </label>
+            <div class="form-buttons">
+              <button class="btn" type="submit">Masuk</button>
+            </div>
+            <p id="loginMsg" class="muted"></p>
+          </form>
+        </section>
+
+        <hr style="opacity:.2;margin:12px 0">
+
+        <section>
+          <h2>Artikel</h2>
+          <form id="artForm" class="form">
+            <input type="hidden" id="aid">
+
+            <label>
+              Judul
+              <input id="atitle" required>
+            </label>
+
+            <label>
+              Slug
+              <input id="aslug" required>
+            </label>
+
+            <label>
+              Karya Siswa
+              <select id="acat">
+                <option>Cerpen</option>
+                <option>opini</option>
+                <option>Puisi</option>
+                <option>kreatif</option>
+              </select>
+            </label>
+
+            <label>
+              Cover
+              <div class="cover-row">
+                <input id="acover" placeholder="URL cover…">
+                <input type="file" id="coverFile" accept="image/*">
+                <button type="button" id="coverUploadBtn" class="btn btn-ghost">
+                  Upload dari perangkat
+                </button>
+              </div>
+              <small id="coverStatus" class="help-text"></small>
+            </label>
+
+
+            <label>
+              Excerpt
+              <textarea id="aex" rows="2"></textarea>
+            </label>
+
+            <label>
+              Isi (HTML)
+              <textarea id="abody" rows="6" required></textarea>
+            </label>
+
+            <label>
+              Publikasikan
+              <select id="apub">
+                <option value="1">Ya</option>
+                <option value="0">Tidak</option>
+              </select>
+            </label>
+
+            <div class="form-buttons" style="gap:.5rem">
+              <button class="btn" type="submit">Simpan</button>
+            </div>
+
+            <p id="saveMsg" class="muted"></p>
+          </form>
+        </section>
+
+        <section style="margin-top:16px">
+          <h2>Upload Gambar Kegiatan</h2>
+          <form id="galForm" class="form">
+            <label>
+              Judul Gambar
+              <input id="gal_title" required>
+            </label>
+
+            <label>
+              Deskripsi
+              <textarea id="gal_desc" rows="2"></textarea>
+            </label>
+
+            <label>
+              File Gambar
+              <input id="gal_file" type="file" accept="image/*" required>
+            </label>
+
+            <div class="form-buttons">
+              <button class="btn" type="submit">Upload</button>
+            </div>
+
+            <p id="galMsg" class="muted"></p>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+  async function api(path, body, method = 'POST') {
+    const opt = {
+      method,
+      credentials: 'same-origin'
+    };
+
+    // dukung JSON dan FormData sekaligus
+    if (body instanceof FormData) {
+      opt.body = body;
+    } else if (body !== undefined) {
+      opt.headers = { 'Content-Type': 'application/json' };
+      opt.body = JSON.stringify(body);
+    }
+
+    let res;
+    try {
+      res = await fetch('api/' + path, opt);
+    } catch (e) {
+      return { ok: false, _status: 0, error: 'NETWORK' };
+    }
+
+    let data = {};
+    try {
+      data = await res.json();
+    } catch (e) {
+      data = {};
+    }
+
+    if (typeof data.ok === 'undefined') data.ok = res.ok;
+    data._status = res.status;
+    return data;
+  }
+
+  // Login
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const m = document.getElementById('loginMsg');
+    m.textContent = '...';
+
+    const d = await api('login.php', {
+      username: document.getElementById('lu').value.trim(),
+      password: document.getElementById('lp').value
+    });
+
+    if (d.ok) {
+      m.textContent = 'OK: ' + d.user + ' (' + d.role + ')';
+    } else {
+      m.textContent = 'Gagal: ' + (d.error || ('HTTP ' + d._status));
+    }
+  });
+
+  // Simpan artikel
+  document.getElementById('artForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const msg = document.getElementById('saveMsg');
+    msg.textContent = 'Menyimpan...';
+
+    const payload = {
+      id: 0,
+      title: document.getElementById('atitle').value.trim(),
+      slug: document.getElementById('aslug').value.trim(),
+      category: document.getElementById('acat').value,
+      cover_url: document.getElementById('acover').value.trim(),
+      excerpt: document.getElementById('aex').value,
+      body_html: document.getElementById('abody').value,
+      is_published: +document.getElementById('apub').value
+    };
+
+    const r = await api('article_save.php', payload);
+
+    if (r.ok) {
+      msg.innerHTML =
+        'Tersimpan. ' +
+        '<a class="btn btn-ghost" target="_blank" href="article.html?s=' +
+        payload.slug +
+        '">Lihat</a>';
+    } else {
+      msg.textContent = 'Gagal: ' + (r.error || ('HTTP ' + r._status));
+    }
+  });
+
+  // Upload galeri
+  document.getElementById('galForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const msg = document.getElementById('galMsg');
+    msg.textContent = 'Mengupload...';
+
+    const fd = new FormData();
+    fd.append('title', document.getElementById('gal_title').value.trim());
+    fd.append('description', document.getElementById('gal_desc').value.trim());
+
+    const file = document.getElementById('gal_file').files[0];
+    if (!file) {
+      msg.textContent = 'Pilih file dulu';
+      return;
+    }
+
+    fd.append('file', file);
+
+    const r = await api('gallery_save.php', fd);
+
+    msg.textContent = r.ok ? 'Berhasil' : ('Gagal: ' + (r.error || ('HTTP ' + r._status)));
+    if (r.ok) document.getElementById('galForm').reset();
+  });
+
+  // Upload cover artikel dari perangkat (kalau sudah kamu tambahkan sebelumnya)
+  (function () {
+    const fileInput = document.getElementById('coverFile');
+    const uploadBtn = document.getElementById('coverUploadBtn');
+    const coverUrl  = document.getElementById('acover');
+    const statusEl  = document.getElementById('coverStatus');
+
+    if (!fileInput || !uploadBtn || !coverUrl) return;
+
+    uploadBtn.addEventListener('click', async () => {
+      if (!fileInput.files || fileInput.files.length === 0) {
+        statusEl.textContent = 'Pilih file cover dulu.';
+        return;
+      }
+
+      const fd = new FormData();
+      fd.append('file', fileInput.files[0]);
+
+      statusEl.textContent = 'Mengupload cover...';
+
+      const data = await api('upload_cover.php', fd);
+
+      if (data.ok && data.url) {
+        coverUrl.value = data.url;
+        statusEl.textContent = 'Cover berhasil diupload.';
+      } else {
+        statusEl.textContent = 'Gagal upload cover: ' + (data.error || ('HTTP ' + data._status));
+      }
+    });
+  })();
+</script>
+
+
+  <footer class="footer">
+    <div class="container footer__row">
+      © <span id="y"></span> SMP 6
+    </div>
+  </footer>
+
+  <script src="app/main.js"></script>
+</body>
+</html>
